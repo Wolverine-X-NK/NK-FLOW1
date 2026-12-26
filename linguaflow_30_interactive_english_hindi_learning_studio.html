@@ -1,0 +1,2316 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinguaFlow 30 — Interactive English &amp; Hindi Learning Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'slide-up': 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'pop': 'pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+            'pulse-ring': 'pulseRing 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            slideUp: {
+              '0%': { opacity: '0', transform: 'translateY(14px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            pop: {
+              '0%': { transform: 'scale(0.92)' },
+              '60%': { transform: 'scale(1.04)' },
+              '100%': { transform: 'scale(1)' },
+            },
+            pulseRing: {
+              '0%': { transform: 'scale(0.95)', boxShadow: '0 0 0 0 rgba(239, 68, 68, 0.55)' },
+              '70%': { transform: 'scale(1)', boxShadow: '0 0 0 16px rgba(239, 68, 68, 0)' },
+              '100%': { transform: 'scale(0.95)', boxShadow: '0 0 0 0 rgba(239, 68, 68, 0)' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.6); }
+
+    /* 3D Flashcard Flip */
+    .flip-card {
+      perspective: 1100px;
+      cursor: pointer;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .flip-card-front, .flip-card-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Soundwave bars for TTS */
+    .wave-bar {
+      width: 3px;
+      height: 10px;
+      border-radius: 2px;
+      background: currentColor;
+      animation: soundWave 0.75s ease-in-out infinite alternate;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; height: 16px; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; height: 12px; }
+    @keyframes soundWave {
+      0% { transform: scaleY(0.35); }
+      100% { transform: scaleY(1); }
+    }
+
+    /* Progress ring transition */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Glass panel subtle styling */
+    .glass-header {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-300">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
+
+  <div class="flex min-h-screen">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out shadow-xl lg:shadow-none">
+      <!-- Brand Header -->
+      <div class="p-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-base tracking-tight leading-tight">LinguaFlow 30</h1>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">English &amp; Hindi Studio</p>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close sidebar">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- User Level & XP Card -->
+      <div class="p-4">
+        <div class="rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 dark:from-indigo-950/90 dark:to-slate-900 text-white p-4 shadow-sm border border-slate-800/60">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span id="sidebarLevelBadge" class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">Lvl 1</span>
+              <span id="sidebarRankName" class="text-xs font-semibold text-slate-200">Starter</span>
+            </div>
+            <div class="flex items-center gap-1 text-amber-400 font-bold text-xs" title="Daily Streak">
+              <i data-lucide="flame" class="w-3.5 h-3.5 fill-amber-400"></i>
+              <span id="sidebarStreak">1</span>d
+            </div>
+          </div>
+          <div class="flex items-baseline justify-between mb-1.5">
+            <span class="text-xl font-extrabold tracking-tight"><span id="sidebarXP">0</span> <span class="text-xs font-medium text-indigo-300">XP</span></span>
+            <span id="sidebarNextLevel" class="text-[11px] text-slate-400">150 XP to Lvl 2</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="sidebarXPBar" class="h-full bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 30-Day Roadmap Navigation -->
+      <div class="px-4 pb-2 flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">30-Day Journey</span>
+        <span id="daysLoadedCount" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">1 / 30 Loaded</span>
+      </div>
+
+      <nav id="dayNavList" class="flex-1 overflow-y-auto px-3 space-y-1.5 pb-4">
+        <!-- Dynamically populated day items -->
+      </nav>
+
+      <!-- Sidebar Footer Actions -->
+      <div class="p-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2 bg-slate-50/70 dark:bg-slate-900/70">
+        <button id="openUploadModalBtn" class="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-semibold shadow-sm shadow-indigo-600/20 transition-all">
+          <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          <span>Upload Day / Restore</span>
+        </button>
+        <button id="saveProgressBtn" class="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 active:scale-[0.98] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-all">
+          <i data-lucide="download" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+          <span>Save Progress File</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 glass-header bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 lg:px-8 py-3.5">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button id="openSidebarBtn" class="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Open menu">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span id="headerDayPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">DAY 1</span>
+                <span id="autoSaveBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                  <i data-lucide="check-circle-2" class="w-3 h-3"></i> Saved locally
+                </span>
+              </div>
+              <h2 id="headerDayTitle" class="text-base sm:text-lg font-bold tracking-tight truncate mt-0.5">Present Tense Foundations &amp; Workplace Hindi</h2>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <!-- Speech Rate Toggle -->
+            <button id="speechRateBtn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors" title="Audio Pronunciation Speed">
+              <i data-lucide="gauge" class="w-3.5 h-3.5 text-indigo-500"></i>
+              <span id="speechRateLabel">1.0x</span>
+            </button>
+
+            <!-- Achievements Button -->
+            <button id="openBadgesBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50 transition-colors">
+              <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+              <span id="headerBadgesCount">0/6</span>
+            </button>
+
+            <!-- Dark Mode Toggle -->
+            <button id="themeToggleBtn" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" aria-label="Toggle dark mode" title="Switch Theme">
+              <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+              <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Scrollable Dashboard -->
+      <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-5xl w-full mx-auto space-y-6">
+
+        <!-- Hero Progress Banner & Session Switcher -->
+        <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm animate-fade-in">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <!-- Left: Ring + Overview -->
+            <div class="flex items-center gap-4 sm:gap-5">
+              <div class="relative w-20 h-20 shrink-0">
+                <svg class="w-20 h-20" viewBox="0 0 80 80">
+                  <circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-width="7" class="text-slate-100 dark:text-slate-800" />
+                  <circle id="dayProgressRing" cx="40" cy="40" r="34" fill="none" stroke="url(#ringGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6" class="progress-ring-circle" />
+                  <defs>
+                    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#6366f1" />
+                      <stop offset="100%" stop-color="#ec4899" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="dayProgressPct" class="text-base font-extrabold tracking-tight">0%</span>
+                  <span class="text-[9px] uppercase font-bold text-slate-400">Done</span>
+                </div>
+              </div>
+              <div>
+                <p id="dayFocusSubtitle" class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">Daily Routine Tracker</p>
+                <h3 id="dayBannerHeadline" class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">Master Today's Structure</h3>
+                <p id="dayBannerDesc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md">Complete your Morning English &amp; Evening Hindi sessions to earn today's badge and lock in your streak.</p>
+              </div>
+            </div>
+
+            <!-- Right: Morning / Evening Language Track Toggle -->
+            <div class="flex flex-col sm:flex-row gap-2.5 shrink-0">
+              <button id="trackEnglishBtn" class="group flex items-center gap-3 px-4 py-3 rounded-2xl border-2 text-left transition-all">
+                <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <i data-lucide="sunrise" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold">Morning • English</span>
+                    <span id="engTrackCheck" class="hidden text-emerald-500"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i></span>
+                  </div>
+                  <p id="engTrackMini" class="text-[11px] text-slate-500 dark:text-slate-400">Grammar Structure</p>
+                </div>
+              </button>
+
+              <button id="trackHindiBtn" class="group flex items-center gap-3 px-4 py-3 rounded-2xl border-2 text-left transition-all">
+                <div class="w-9 h-9 rounded-xl bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+                  <i data-lucide="sunset" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold">Evening • Hindi</span>
+                    <span id="hinTrackCheck" class="hidden text-emerald-500"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i></span>
+                  </div>
+                  <p id="hinTrackMini" class="text-[11px] text-slate-500 dark:text-slate-400">Workplace Basics</p>
+                </div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Learning Module Tabs -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" role="tablist">
+          <button data-tab="grammar" class="module-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">
+            <i data-lucide="book-open" class="w-4 h-4"></i>
+            <span>1. Grammar Lab</span>
+          </button>
+          <button data-tab="vocab" class="module-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+            <span>2. Vocabulary &amp; Audio</span>
+          </button>
+          <button data-tab="practice" class="module-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span>3. Practice Arena</span>
+          </button>
+          <button data-tab="speaking" class="module-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+            <span>4. Speaking Studio</span>
+          </button>
+          <button data-tab="notes" class="module-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all">
+            <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+            <span>5. Daily Reflection</span>
+          </button>
+        </div>
+
+        <!-- Dynamic Tab Stage -->
+        <section id="moduleStage" class="animate-slide-up">
+          <!-- Rendered dynamically by JS -->
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- UPLOAD / RESTORE MODAL -->
+  <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden animate-pop">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+            <i data-lucide="folder-plus" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base">Upload New Day or Restore Save</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Extend your 30-day app dynamically with JSON files</p>
+          </div>
+        </div>
+        <button id="closeUploadModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        <!-- Drop Zone -->
+        <div id="dropZone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 rounded-2xl p-6 text-center transition-colors cursor-pointer bg-slate-50/70 dark:bg-slate-800/40">
+          <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" />
+          <div class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Drop a Day Lesson JSON or Saved Progress file here</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">or <span class="text-indigo-600 dark:text-indigo-400 font-semibold underline">browse your files</span></p>
+        </div>
+
+        <!-- Paste JSON Option -->
+        <div>
+          <label for="pasteJsonInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Or Paste Lesson JSON Directly</label>
+          <textarea id="pasteJsonInput" rows="4" placeholder='{"type": "lesson_day", "day": 2, ...}' class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <button id="importPastedJsonBtn" class="mt-2 w-full py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-xs font-semibold transition-colors">
+            Import Pasted JSON
+          </button>
+        </div>
+
+        <!-- Quick Test & Generator Helpers -->
+        <div class="rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50 p-4 space-y-3">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5"></i>
+            <div>
+              <p class="text-xs font-bold text-indigo-950 dark:text-indigo-200">Want to test the Upload Day flow right now?</p>
+              <p class="text-[11px] text-indigo-800/80 dark:text-indigo-300/80 mt-0.5">Download a ready-made Day 2 lesson file (Past Tense + Workplace Hindi Requests) and upload it above—or copy the schema prompt to generate Day 3–30 anytime.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="downloadSampleDay2Btn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-100/60 dark:hover:bg-indigo-900/50 transition-colors">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+              <span>Download Day 2 Sample JSON</span>
+            </button>
+            <button id="copySchemaPromptBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copy AI Prompt for Next Day</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACHIEVEMENTS MODAL -->
+  <div id="badgesModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden animate-pop">
+      <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <i data-lucide="trophy" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base">Your Achievements</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Unlock badges by practicing daily &amp; expanding your course</p>
+          </div>
+        </div>
+        <button id="closeBadgesModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="badgesGrid" class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[75vh] overflow-y-auto">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    // =========================================================================
+    // 1. BUILT-IN DAY 1 LESSON DATA & SAMPLE DAY 2 GENERATOR
+    // =========================================================================
+    const DAY_1_DATA = {
+      type: 'lesson_day',
+      day: 1,
+      title: 'Present Tense Foundations & Workplace Hindi',
+      subtitle: 'Routine vs. Right Now • Polite Office Greetings',
+      english: {
+        trackTitle: 'Present Simple vs. Present Continuous',
+        trackTag: 'Grammar Structure',
+        summary: 'Use Present Simple for daily habits, facts, and schedules. Use Present Continuous for actions happening right this second or temporary projects.',
+        keyPhrase: {
+          text: 'What are you doing?',
+          phonetic: 'WUT ahr yoo DOO-ing?',
+          tip: 'Put light stress on "doing" to sound natural and engaged in workplace conversations.',
+          usage: 'Ask this when checking on a colleague’s current task in real time.'
+        },
+        grammarRules: [
+          {
+            title: 'Present Simple (Daily Routine & Facts)',
+            formula: 'Subject + Base Verb (+ s/es for he/she/it)',
+            when: 'Habits, schedules, permanent facts, repeated workplace tasks.',
+            signals: ['usually', 'always', 'every day', 'often', 'on Mondays'],
+            examples: [
+              { en: 'I usually check my emails at 9 AM.', note: 'Daily habit' },
+              { en: 'You eat lunch in the cafeteria.', note: 'Regular routine' },
+              { en: 'She reviews the quality report every Friday.', note: '3rd person singular adds -s' }
+            ]
+          },
+          {
+            title: 'Present Continuous (Happening Now)',
+            formula: 'Subject + am / is / are + Verb-ing',
+            when: 'Actions happening right now or temporary work this week.',
+            signals: ['now', 'right now', 'currently', 'at the moment', 'today'],
+            examples: [
+              { en: 'You are eating lunch right now.', note: 'Action in progress' },
+              { en: 'I am preparing the inspection sheet now.', note: 'Happening at this moment' },
+              { en: 'We are testing a new welding fixture this week.', note: 'Temporary project' }
+            ]
+          }
+        ],
+        commonMistakes: [
+          { wrong: 'I am usually waking up at 6 AM.', right: 'I usually wake up at 6 AM.', why: '"Usually" signals a habit, so use Present Simple, not -ing.' },
+          { wrong: 'She check the machine every morning.', right: 'She checks the machine every morning.', why: 'Add -s to the verb with he / she / it in Present Simple.' },
+          { wrong: 'What you doing right now?', right: 'What are you doing right now?', why: 'Present Continuous always needs the helping verb (am / is / are).' }
+        ],
+        vocabulary: [
+          { id: 'd1_en_v1', word: 'Usually', phonetic: 'YOO-zhoo-uh-lee', meaning: 'Most of the time; as a normal habit (வழக்கமாக)', example: 'I usually start work at 8:30 AM.', lang: 'en-IN' },
+          { id: 'd1_en_v2', word: 'Always', phonetic: 'AWL-wayz', meaning: 'Every single time without exception (எப்போதும்)', example: 'He always wears safety glasses on the shop floor.', lang: 'en-IN' },
+          { id: 'd1_en_v3', word: 'Currently', phonetic: 'KUR-uhnt-lee', meaning: 'At the present time; right now (தற்போது)', example: 'I am currently updating the daily tracker.', lang: 'en-IN' },
+          { id: 'd1_en_v4', word: 'Schedule', phonetic: 'SHED-yool / SKEJ-ool', meaning: 'A planned timetable of tasks (அட்டவணை)', example: 'Our team follows a strict maintenance schedule.', lang: 'en-IN' },
+          { id: 'd1_en_v5', word: 'Now', phonetic: 'NOW', meaning: 'At this exact moment (இப்போது)', example: 'What are you working on right now?', lang: 'en-IN' },
+          { id: 'd1_en_v6', word: 'Routine', phonetic: 'roo-TEEN', meaning: 'A regular sequence of actions (தினசரி வழக்கம்)', example: 'A morning practice routine builds strong grammar.', lang: 'en-IN' }
+        ],
+        mcq: [
+          {
+            id: 'd1_en_q1',
+            question: 'Look! The supervisor _____ the new equipment right now.',
+            options: ['inspects', 'is inspecting', 'inspect', 'inspecting'],
+            answer: 1,
+            explanation: '"Look!" and "right now" tell us the action is happening at this moment → Present Continuous ("is inspecting").'
+          },
+          {
+            id: 'd1_en_q2',
+            question: 'I _____ coffee before my morning shift.',
+            options: ['am usually drinking', 'usually drinks', 'usually drink', 'drinking usually'],
+            answer: 2,
+            explanation: '"Usually" indicates a regular routine, and with "I" we use the base verb → "usually drink".'
+          },
+          {
+            id: 'd1_en_q3',
+            question: 'Which question is grammatically correct to ask a teammate at their desk?',
+            options: ['What you are doing?', 'What do you doing?', 'What are you doing?', 'What you doing?'],
+            answer: 2,
+            explanation: 'In Present Continuous questions, put am/is/are before the subject: "What are you doing?"'
+          }
+        ],
+        sentenceBuilder: [
+          {
+            id: 'd1_en_sb1',
+            prompt: 'Arrange the words to describe a daily habit:',
+            target: 'I usually review my notes every morning',
+            words: ['notes', 'usually', 'every', 'I', 'morning', 'review', 'my']
+          },
+          {
+            id: 'd1_en_sb2',
+            prompt: 'Arrange the words to ask about an action happening now:',
+            target: 'What are you working on right now',
+            words: ['working', 'now', 'What', 'you', 'right', 'are', 'on']
+          }
+        ],
+        speakingDrills: [
+          { id: 'd1_en_sp1', phrase: 'What are you doing right now?', tip: 'Clear stress on "doing" and "now".', lang: 'en-IN' },
+          { id: 'd1_en_sp2', phrase: 'I usually check my schedule every morning.', tip: 'Keep "usually" smooth and pronounce "schedule" clearly.', lang: 'en-IN' },
+          { id: 'd1_en_sp3', phrase: 'I am currently learning grammar structure.', tip: 'Connect "I am" smoothly and stress "currently".', lang: 'en-IN' }
+        ]
+      },
+      hindi: {
+        trackTitle: 'Workplace Greetings & Polite "Aap"',
+        trackTag: 'Beginner Workplace Hindi',
+        summary: 'In Indian workplaces, always use "आप" (Aap) for polite respect with seniors, colleagues, and clients. Master greetings and a clean self-introduction today.',
+        keyPhrase: {
+          text: 'नमस्ते, आप कैसे हैं?',
+          phonetic: 'Namaste, aap kaise hain?',
+          tip: 'Use "kaise" for a male or mixed group, and "kaisi" (कैसी) when speaking to a female colleague.',
+          usage: 'Universal respectful greeting to start any workplace conversation.'
+        },
+        grammarRules: [
+          {
+            title: 'Polite "आप" (Aap) — Your Workplace Superpower',
+            formula: 'आप (Aap = Respectful "You") + ... + हैं (hain)',
+            when: 'Always use "Aap" at work with managers, teammates, HR, and clients. Avoid "Tum" (casual) or "Tu" (informal) in office settings.',
+            signals: ['आप (Aap)', 'जी (Ji — polite suffix)', 'हैं (hain — respectful "are")'],
+            examples: [
+              { en: 'आप कैसे हैं? (Aap kaise hain?)', note: 'How are you? (Polite)' },
+              { en: 'जी हाँ, मैं समझ गया। (Ji haan, main samajh gaya.)', note: 'Yes sir/ma’am, I understood.' },
+              { en: 'आपका नाम क्या है? (Aapka naam kya hai?)', note: 'What is your name? (Polite)' }
+            ]
+          },
+          {
+            title: 'Simple Self-Introduction Formula',
+            formula: 'मेरा नाम [Name] है। (Mera naam [Name] hai.)',
+            when: 'Introducing yourself in interviews, first-day briefings, or shop-floor meetings.',
+            signals: ['मेरा (Mera = My)', 'मैं (Main = I)', 'हूँ (hoon = am)'],
+            examples: [
+              { en: 'नमस्ते, मेरा नाम नवीन है। (Namaste, mera naam Naveen hai.)', note: 'Hello, my name is Naveen.' },
+              { en: 'मैं चेन्नई से हूँ। (Main Chennai se hoon.)', note: 'I am from Chennai.' },
+              { en: 'मैं ठीक हूँ, धन्यवाद। (Main theek hoon, dhanyavaad.)', note: 'I am fine, thank you.' }
+            ]
+          }
+        ],
+        commonMistakes: [
+          { wrong: 'तुम कैसे हो? (Tum kaise ho?) to a manager', right: 'आप कैसे हैं? (Aap kaise hain?)', why: '"Tum" is too casual for seniors or new colleagues. Always default to "Aap".' },
+          { wrong: 'मैं नवीन है। (Main Naveen hai.)', right: 'मैं नवीन हूँ। (Main Naveen hoon.)', why: '"Main" (I) always ends with "हूँ" (hoon), never "है" (hai).' }
+        ],
+        vocabulary: [
+          { id: 'd1_hi_v1', word: 'नमस्ते', phonetic: 'Namaste', meaning: 'Hello / Respectful greeting (வணக்கம்)', example: 'नमस्ते सर, आज का काम क्या है? (Namaste sir, aaj ka kaam kya hai?)', lang: 'hi-IN' },
+          { id: 'd1_hi_v2', word: 'आप', phonetic: 'Aap', meaning: 'You — respectful/formal (நீங்கள்)', example: 'आप कैसे हैं? (Aap kaise hain?)', lang: 'hi-IN' },
+          { id: 'd1_hi_v3', word: 'धन्यवाद', phonetic: 'Dhanyavaad', meaning: 'Thank you — formal (நன்றி)', example: 'मदद के लिए धन्यवाद। (Madad ke liye dhanyavaad.)', lang: 'hi-IN' },
+          { id: 'd1_hi_v4', word: 'जी हाँ', phonetic: 'Ji haan', meaning: 'Yes (polite) (ஆமாம் / சரிங்க)', example: 'जी हाँ, मैं अभी करता हूँ। (Ji haan, main abhi karta hoon.)', lang: 'hi-IN' },
+          { id: 'd1_hi_v5', word: 'माफ़ कीजिए', phonetic: 'Maaf kijiye', meaning: 'Excuse me / Sorry (மன்னிக்கவும்)', example: 'माफ़ कीजिए, क्या आप दोहरा सकते हैं? (Excuse me, can you repeat?)', lang: 'hi-IN' },
+          { id: 'd1_hi_v6', word: 'मैं ठीक हूँ', phonetic: 'Main theek hoon', meaning: 'I am fine (நான் நலமாக உள்ளேன்)', example: 'मैं ठीक हूँ, आप कैसे हैं? (I am fine, how are you?)', lang: 'hi-IN' }
+        ],
+        mcq: [
+          {
+            id: 'd1_hi_q1',
+            question: 'Which pronoun should you ALWAYS use when speaking to a manager or new colleague in Hindi?',
+            options: ['तू (Tu)', 'तुम (Tum)', 'आप (Aap)', 'वह (Vah)'],
+            answer: 2,
+            explanation: '"आप" (Aap) is the polite, formal form of "you" used in professional environments.'
+          },
+          {
+            id: 'd1_hi_q2',
+            question: 'Complete the sentence: "मैं ठीक _____।" (I am fine.)',
+            options: ['है (hai)', 'हूँ (hoon)', 'हैं (hain)', 'हो (ho)'],
+            answer: 1,
+            explanation: 'Sentences starting with "मैं" (Main = I) always pair with "हूँ" (hoon).'
+          },
+          {
+            id: 'd1_hi_q3',
+            question: 'How do you politely say "Excuse me / Sorry" at work?',
+            options: ['धन्यवाद (Dhanyavaad)', 'माफ़ कीजिए (Maaf kijiye)', 'जी हाँ (Ji haan)', 'नमस्ते (Namaste)'],
+            answer: 1,
+            explanation: '"माफ़ कीजिए" (Maaf kijiye) is the polite workplace way to say excuse me or sorry.'
+          }
+        ],
+        sentenceBuilder: [
+          {
+            id: 'd1_hi_sb1',
+            prompt: 'Build the polite greeting "Hello, how are you?":',
+            target: 'Namaste aap kaise hain',
+            words: ['kaise', 'Namaste', 'hain', 'aap']
+          },
+          {
+            id: 'd1_hi_sb2',
+            prompt: 'Build "I am fine, thank you":',
+            target: 'Main theek hoon dhanyavaad',
+            words: ['dhanyavaad', 'theek', 'Main', 'hoon']
+          }
+        ],
+        speakingDrills: [
+          { id: 'd1_hi_sp1', phrase: 'नमस्ते, आप कैसे हैं?', roman: 'Namaste, aap kaise hain?', tip: 'Keep "hain" slightly nasal at the end.', lang: 'hi-IN' },
+          { id: 'd1_hi_sp2', phrase: 'मैं ठीक हूँ, धन्यवाद।', roman: 'Main theek hoon, dhanyavaad.', tip: 'Pronounce "theek" with a crisp T and long "ee".', lang: 'hi-IN' },
+          { id: 'd1_hi_sp3', phrase: 'माफ़ कीजिए, मुझे थोड़ा समय चाहिए।', roman: 'Maaf kijiye, mujhe thoda samay chahiye.', tip: 'Meaning: Excuse me, I need a little time.', lang: 'hi-IN' }
+        ]
+      }
+    };
+
+    const SAMPLE_DAY_2_DATA = {
+      type: 'lesson_day',
+      day: 2,
+      title: 'Past Tense Storytelling & Polite Hindi Requests',
+      subtitle: 'Completed Tasks vs. Interrupted Actions • Asking for Help',
+      english: {
+        trackTitle: 'Past Simple vs. Past Continuous',
+        trackTag: 'Grammar Structure',
+        summary: 'Use Past Simple for finished actions at a specific past time. Use Past Continuous for an ongoing background action in the past.',
+        keyPhrase: {
+          text: 'I finished the report yesterday.',
+          phonetic: 'Eye FIN-isht thuh ri-PORT YES-ter-day.',
+          tip: 'Pronounce the "-ed" in "finished" like a soft "t" sound (finisht).',
+          usage: 'Use Past Simple in daily standups to report completed tasks cleanly.'
+        },
+        grammarRules: [
+          {
+            title: 'Past Simple (Completed Actions)',
+            formula: 'Subject + Verb-ed (or Irregular Past Form)',
+            when: 'Finished tasks, yesterday’s updates, completed milestones.',
+            signals: ['yesterday', 'last week', 'two hours ago', 'in 2025'],
+            examples: [
+              { en: 'I sent the updated drawing yesterday.', note: 'Irregular verb: send → sent' },
+              { en: 'We checked all ten samples before lunch.', note: 'Regular verb: check → checked' }
+            ]
+          },
+          {
+            title: 'Past Continuous (Background Action)',
+            formula: 'Subject + was / were + Verb-ing',
+            when: 'An action that was in progress when something else happened.',
+            signals: ['while', 'when', 'at 4 PM yesterday'],
+            examples: [
+              { en: 'I was calibrating the gauge when the bell rang.', note: 'Interrupted action' },
+              { en: 'They were discussing the layout at 3 PM.', note: 'In progress at a past time' }
+            ]
+          }
+        ],
+        commonMistakes: [
+          { wrong: 'Did you finished the task?', right: 'Did you finish the task?', why: 'After "Did", always return the main verb to its base form ("finish").' },
+          { wrong: 'I was go to the workshop yesterday.', right: 'I went to the workshop yesterday.', why: 'Use Past Simple ("went") for a completed past event.' }
+        ],
+        vocabulary: [
+          { id: 'd2_en_v1', word: 'Yesterday', phonetic: 'YES-ter-day', meaning: 'The day before today (நேற்று)', example: 'I completed Day 1 yesterday.', lang: 'en-IN' },
+          { id: 'd2_en_v2', word: 'While', phonetic: 'WYLE', meaning: 'During the time that (அப்போது / நடக்கும்போது)', example: 'I took notes while the manager was explaining.', lang: 'en-IN' },
+          { id: 'd2_en_v3', word: 'Completed', phonetic: 'kum-PLEE-tid', meaning: 'Finished completely (முடிக்கப்பட்டது)', example: 'She completed the inspection ahead of time.', lang: 'en-IN' },
+          { id: 'd2_en_v4', word: 'Earlier', phonetic: 'UR-lee-er', meaning: 'Before the present time (முன்னதாக)', example: 'We discussed this issue earlier today.', lang: 'en-IN' }
+        ],
+        mcq: [
+          {
+            id: 'd2_en_q1',
+            question: 'Did you _____ the email to the quality team?',
+            options: ['sent', 'send', 'sending', 'sends'],
+            answer: 1,
+            explanation: 'After "Did", always use the base verb → "send".'
+          },
+          {
+            id: 'd2_en_q2',
+            question: 'I _____ the machine when the power went out.',
+            options: ['tested', 'am testing', 'was testing', 'test'],
+            answer: 2,
+            explanation: 'An action in progress interrupted by another past event uses Past Continuous → "was testing".'
+          }
+        ],
+        sentenceBuilder: [
+          {
+            id: 'd2_en_sb1',
+            prompt: 'Arrange the words to report a completed task:',
+            target: 'I finished the inspection report yesterday',
+            words: ['yesterday', 'finished', 'report', 'I', 'inspection', 'the']
+          }
+        ],
+        speakingDrills: [
+          { id: 'd2_en_sp1', phrase: 'I finished the report yesterday.', tip: 'Keep "finished" crisp with a soft "t" ending.', lang: 'en-IN' },
+          { id: 'd2_en_sp2', phrase: 'I was checking the data when you called.', tip: 'Pause lightly before "when".', lang: 'en-IN' }
+        ]
+      },
+      hindi: {
+        trackTitle: 'Polite Workplace Requests & Asking for Help',
+        trackTag: 'Beginner Workplace Hindi',
+        summary: 'Learn how to politely ask colleagues for help, clarification, or a moment of their time using "कृपया" (Kripya) and "सकते हैं" (sakte hain).',
+        keyPhrase: {
+          text: 'क्या आप मेरी मदद कर सकते हैं?',
+          phonetic: 'Kya aap meri madad kar sakte hain?',
+          tip: 'Literally: "Can you do my help?" — polite and natural in any office.',
+          usage: 'Ask a senior or teammate when you need assistance with a task.'
+        },
+        grammarRules: [
+          {
+            title: 'Polite Request Frame ("Can you...?")',
+            formula: 'क्या आप (Kya aap) + [Action] + सकते हैं? (sakte hain?)',
+            when: 'Asking someone politely to help, repeat, or explain something.',
+            signals: ['क्या आप (Can you)', 'कृपया (Please)', 'मदद (Help)'],
+            examples: [
+              { en: 'क्या आप धीरे बोल सकते हैं? (Kya aap dheere bol sakte hain?)', note: 'Can you speak slowly?' },
+              { en: 'कृपया यहाँ आइए। (Kripya yahaan aaiye.)', note: 'Please come here.' }
+            ]
+          }
+        ],
+        commonMistakes: [
+          { wrong: 'यहाँ आओ (Yahaan aao) to a senior', right: 'कृपया यहाँ आइए (Kripya yahaan aaiye)', why: 'Adding "-iye" (-इए) turns a command into a respectful request.' }
+        ],
+        vocabulary: [
+          { id: 'd2_hi_v1', word: 'कृपया', phonetic: 'Kripya', meaning: 'Please — formal (தயவுசெய்து)', example: 'कृपया बैठिए। (Please sit down.)', lang: 'hi-IN' },
+          { id: 'd2_hi_v2', word: 'मदद', phonetic: 'Madad', meaning: 'Help (உதவி)', example: 'आपकी मदद के लिए धन्यवाद। (Thank you for your help.)', lang: 'hi-IN' },
+          { id: 'd2_hi_v3', word: 'धीरे', phonetic: 'Dheere', meaning: 'Slowly (மெதுவாக)', example: 'कृपया धीरे बोलिए। (Please speak slowly.)', lang: 'hi-IN' },
+          { id: 'd2_hi_v4', word: 'समझ गया', phonetic: 'Samajh gaya', meaning: 'I understood (புரிந்துகொண்டேன்)', example: 'जी हाँ, मैं समझ गया। (Yes, I understood.)', lang: 'hi-IN' }
+        ],
+        mcq: [
+          {
+            id: 'd2_hi_q1',
+            question: 'What does "मदद" (Madad) mean?',
+            options: ['Time', 'Help', 'Work', 'Report'],
+            answer: 1,
+            explanation: '"मदद" (Madad) means "Help".'
+          }
+        ],
+        sentenceBuilder: [
+          {
+            id: 'd2_hi_sb1',
+            prompt: 'Build "Please speak slowly":',
+            target: 'Kripya dheere boliye',
+            words: ['boliye', 'Kripya', 'dheere']
+          }
+        ],
+        speakingDrills: [
+          { id: 'd2_hi_sp1', phrase: 'क्या आप मेरी मदद कर सकते हैं?', roman: 'Kya aap meri madad kar sakte hain?', tip: 'Keep a friendly, rising tone at the end.', lang: 'hi-IN' },
+          { id: 'd2_hi_sp2', phrase: 'कृपया धीरे बोलिए।', roman: 'Kripya dheere boliye.', tip: 'Very useful when Hindi speakers talk fast!', lang: 'hi-IN' }
+        ]
+      }
+    };
+
+    const BADGE_DEFINITIONS = [
+      { id: 'first_step', name: 'First Spark', desc: 'Complete your first interactive exercise', icon: 'sparkles', color: 'indigo' },
+      { id: 'grammar_ace', name: 'Grammar Ace', desc: 'Answer 3+ quiz questions accurately', icon: 'award', color: 'emerald' },
+      { id: 'voice_pioneer', name: 'Voice Pioneer', desc: 'Complete a Speaking Studio drill', icon: 'mic', color: 'rose' },
+      { id: 'bilingual_pro', name: 'Bilingual Flow', desc: 'Practice both English & Hindi in a day', icon: 'languages', color: 'violet' },
+      { id: 'day_champion', name: 'Day Champion', desc: 'Reach 100% completion on any day', icon: 'crown', color: 'amber' },
+      { id: 'course_expander', name: 'Course Builder', desc: 'Upload a new Day JSON to expand your plan', icon: 'layers', color: 'sky' }
+    ];
+
+    // =========================================================================
+    // 2. APP STATE & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'linguaflow_30day_state_v1';
+
+    let state = {
+      theme: 'light',
+      speechRate: 1.0,
+      activeDay: 1,
+      activeTrack: 'english', // 'english' | 'hindi'
+      activeTab: 'grammar',   // 'grammar' | 'vocab' | 'practice' | 'speaking' | 'notes'
+      xp: 0,
+      streak: 1,
+      unlockedBadges: [],
+      lessons: {
+        1: DAY_1_DATA
+      },
+      progress: {
+        // keyed by day number: { mcq: {}, sb: {}, speaking: {}, vocabHeard: {}, notes: '' }
+      }
+    };
+
+    // Transient UI state (not persisted)
+    let uiState = {
+      flippedCards: {},
+      sbSelections: {},
+      speakingActiveId: null,
+      speakingTranscript: {},
+      speakingScores: {},
+      speakingFallbackOpen: {}
+    };
+
+    let activeRecognition = null;
+
+    function ensureDayProgress(dayNum) {
+      if (!state.progress[dayNum]) {
+        state.progress[dayNum] = {
+          mcq: {},
+          sb: {},
+          speaking: {},
+          vocabHeard: {},
+          grammarRead: { english: false, hindi: false },
+          notes: ''
+        };
+      }
+      if (!state.progress[dayNum].grammarRead) {
+        state.progress[dayNum].grammarRead = { english: false, hindi: false };
+      }
+      return state.progress[dayNum];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.lessons && parsed.lessons[1]) {
+            state = { ...state, ...parsed };
+          }
+        }
+      } catch (e) {
+        // Ignore storage restrictions in sandboxed environments
+      }
+      ensureDayProgress(state.activeDay);
+      applyTheme();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+      const badge = document.getElementById('autoSaveBadge');
+      if (badge) {
+        badge.classList.remove('opacity-50');
+      }
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+        html.classList.remove('light');
+      } else {
+        html.classList.remove('dark');
+        html.classList.add('light');
+      }
+    }
+
+    // =========================================================================
+    // 3. GAMIFICATION, XP & PROGRESS CALCULATIONS
+    // =========================================================================
+    function getLevelInfo(xp) {
+      const levels = [
+        { lvl: 1, name: 'Starter', min: 0, next: 150 },
+        { lvl: 2, name: 'Builder', min: 150, next: 350 },
+        { lvl: 3, name: 'Communicator', min: 350, next: 650 },
+        { lvl: 4, name: 'Fluent Pro', min: 650, next: 1000 },
+        { lvl: 5, name: 'Bilingual Master', min: 1000, next: 2000 }
+      ];
+      let current = levels[0];
+      for (const l of levels) {
+        if (xp >= l.min) current = l;
+      }
+      const span = Math.max(1, current.next - current.min);
+      const pct = Math.min(100, Math.round(((xp - current.min) / span) * 100));
+      const remaining = Math.max(0, current.next - xp);
+      return { ...current, pct, remaining };
+    }
+
+    function computeTrackCompletion(dayNum, track) {
+      const lesson = state.lessons[dayNum];
+      if (!lesson || !lesson[track]) return { done: 0, total: 1, pct: 0 };
+      const data = lesson[track];
+      const prog = ensureDayProgress(dayNum);
+
+      let total = 0;
+      let done = 0;
+
+      // Grammar review counts as 1 item
+      total += 1;
+      if (prog.grammarRead[track]) done += 1;
+
+      // Vocab heard (at least half or each card)
+      const vocabList = data.vocabulary || [];
+      total += vocabList.length;
+      vocabList.forEach(v => { if (prog.vocabHeard[v.id]) done += 1; });
+
+      // MCQ
+      const mcqList = data.mcq || [];
+      total += mcqList.length;
+      mcqList.forEach(q => { if (prog.mcq[q.id] === q.answer) done += 1; });
+
+      // Sentence Builder
+      const sbList = data.sentenceBuilder || [];
+      total += sbList.length;
+      sbList.forEach(sb => { if (prog.sb[sb.id]) done += 1; });
+
+      // Speaking drills
+      const spList = data.speakingDrills || [];
+      total += spList.length;
+      spList.forEach(sp => { if (prog.speaking[sp.id]) done += 1; });
+
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      return { done, total, pct };
+    }
+
+    function computeDayCompletion(dayNum) {
+      const en = computeTrackCompletion(dayNum, 'english');
+      const hi = computeTrackCompletion(dayNum, 'hindi');
+      const done = en.done + hi.done;
+      const total = en.total + hi.total;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      return { done, total, pct, en, hi };
+    }
+
+    function awardXP(amount, reason) {
+      state.xp += amount;
+      showToast(`+${amount} XP — ${reason}`, 'xp');
+      checkBadges();
+      saveState();
+      renderChrome();
+    }
+
+    function unlockBadge(badgeId) {
+      if (state.unlockedBadges.includes(badgeId)) return;
+      state.unlockedBadges.push(badgeId);
+      const def = BADGE_DEFINITIONS.find(b => b.id === badgeId);
+      if (def) {
+        showToast(`Badge Unlocked: ${def.name}!`, 'badge');
+        fireConfetti();
+      }
+      saveState();
+    }
+
+    function checkBadges() {
+      let totalCorrectMcq = 0;
+      let totalSpeaking = 0;
+      let anyExerciseDone = false;
+
+      Object.keys(state.lessons).forEach(d => {
+        const dayNum = Number(d);
+        const prog = ensureDayProgress(dayNum);
+        const lesson = state.lessons[dayNum];
+
+        ['english', 'hindi'].forEach(track => {
+          (lesson[track]?.mcq || []).forEach(q => {
+            if (prog.mcq[q.id] === q.answer) {
+              totalCorrectMcq++;
+              anyExerciseDone = true;
+            }
+          });
+          (lesson[track]?.sentenceBuilder || []).forEach(sb => {
+            if (prog.sb[sb.id]) anyExerciseDone = true;
+          });
+          (lesson[track]?.speakingDrills || []).forEach(sp => {
+            if (prog.speaking[sp.id]) {
+              totalSpeaking++;
+              anyExerciseDone = true;
+            }
+          });
+        });
+
+        const comp = computeDayCompletion(dayNum);
+        if (comp.en.done > 0 && comp.hi.done > 0) unlockBadge('bilingual_pro');
+        if (comp.pct === 100) unlockBadge('day_champion');
+      });
+
+      if (anyExerciseDone) unlockBadge('first_step');
+      if (totalCorrectMcq >= 3) unlockBadge('grammar_ace');
+      if (totalSpeaking >= 1) unlockBadge('voice_pioneer');
+      if (Object.keys(state.lessons).length >= 2) unlockBadge('course_expander');
+    }
+
+    function fireConfetti() {
+      try {
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 55, spread: 65, origin: { y: 0.72 } });
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 4. SPEECH SYNTHESIS (TTS) & SPEECH RECOGNITION
+    // =========================================================================
+    function speakText(text, lang = 'en-IN', btnEl = null) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Audio pronunciation is not supported in this browser.', 'error');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang;
+        utter.rate = state.speechRate;
+
+        const voices = window.speechSynthesis.getVoices();
+        const exactVoice = voices.find(v => v.lang.toLowerCase() === lang.toLowerCase()) ||
+                           voices.find(v => v.lang.toLowerCase().startsWith(lang.split('-')[0].toLowerCase()));
+        if (exactVoice) utter.voice = exactVoice;
+
+        if (btnEl) btnEl.classList.add('ring-2', 'ring-indigo-400', 'scale-105');
+        utter.onend = () => {
+          if (btnEl) btnEl.classList.remove('ring-2', 'ring-indigo-400', 'scale-105');
+        };
+        utter.onerror = () => {
+          if (btnEl) btnEl.classList.remove('ring-2', 'ring-indigo-400', 'scale-105');
+        };
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        showToast('Could not play audio on this device.', 'error');
+      }
+    }
+
+    function normalizeForMatch(str) {
+      return (str || '')
+        .toLowerCase()
+        .replace(/[.,?!।'"’\-]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function calculateSpeechMatch(target, spoken, romanFallback = '') {
+      const tWords = normalizeForMatch(target).split(' ').filter(Boolean);
+      const sWords = normalizeForMatch(spoken).split(' ').filter(Boolean);
+      if (tWords.length === 0 || sWords.length === 0) return 0;
+
+      const scoreAgainst = (refWords) => {
+        let hits = 0;
+        refWords.forEach(w => {
+          if (sWords.some(sw => sw === w || (w.length > 3 && sw.includes(w.slice(0, 3))))) {
+            hits++;
+          }
+        });
+        return Math.round((hits / refWords.length) * 100);
+      };
+
+      let best = scoreAgainst(tWords);
+      if (romanFallback) {
+        const rWords = normalizeForMatch(romanFallback).split(' ').filter(Boolean);
+        best = Math.max(best, scoreAgainst(rWords));
+      }
+      return best;
+    }
+
+    function toggleSpeechRecognition(drill) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      // Stop if already listening on this drill
+      if (uiState.speakingActiveId === drill.id && activeRecognition) {
+        try { activeRecognition.stop(); } catch (e) {}
+        uiState.speakingActiveId = null;
+        renderModuleStage();
+        return;
+      }
+
+      if (!SpeechRec) {
+        uiState.speakingFallbackOpen[drill.id] = true;
+        showToast('Live mic recognition is unavailable here—use Listen & Self-Check below.', 'info');
+        renderModuleStage();
+        return;
+      }
+
+      if (activeRecognition) {
+        try { activeRecognition.abort(); } catch (e) {}
+      }
+
+      try {
+        const rec = new SpeechRec();
+        activeRecognition = rec;
+        rec.lang = drill.lang || 'en-IN';
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+
+        uiState.speakingActiveId = drill.id;
+        uiState.speakingTranscript[drill.id] = 'Listening... speak clearly now';
+        renderModuleStage();
+
+        rec.onresult = (event) => {
+          let transcript = '';
+          for (let i = 0; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+          }
+          uiState.speakingTranscript[drill.id] = transcript;
+          const score = calculateSpeechMatch(drill.phrase, transcript, drill.roman || '');
+          uiState.speakingScores[drill.id] = score;
+
+          if (event.results[event.results.length - 1].isFinal) {
+            uiState.speakingActiveId = null;
+            const prog = ensureDayProgress(state.activeDay);
+            if (score >= 60 && !prog.speaking[drill.id]) {
+              prog.speaking[drill.id] = true;
+              awardXP(25, 'Speaking Drill Completed');
+            }
+          }
+          renderModuleStage();
+        };
+
+        rec.onerror = () => {
+          uiState.speakingActiveId = null;
+          uiState.speakingFallbackOpen[drill.id] = true;
+          uiState.speakingTranscript[drill.id] = 'Microphone access blocked or unavailable. Use Self-Check below.';
+          renderModuleStage();
+        };
+
+        rec.onend = () => {
+          uiState.speakingActiveId = null;
+          renderModuleStage();
+        };
+
+        rec.start();
+      } catch (e) {
+        uiState.speakingActiveId = null;
+        uiState.speakingFallbackOpen[drill.id] = true;
+        renderModuleStage();
+      }
+    }
+
+    // =========================================================================
+    // 5. TOAST NOTIFICATIONS & FILE EXPORT / IMPORT
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const palette = {
+        xp: 'bg-indigo-600 text-white border-indigo-500',
+        badge: 'bg-amber-500 text-slate-950 border-amber-400',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
+      };
+      const iconName = {
+        xp: 'zap',
+        badge: 'trophy',
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        info: 'info'
+      }[type] || 'info';
+
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-lg text-xs font-semibold animate-slide-up ${palette[type] || palette.info}`;
+      el.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      lucide.createIcons({ nodes: [el] });
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function downloadJsonFile(dataObj, filename) {
+      const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportProgressFile() {
+      const payload = {
+        type: 'linguaflow_backup',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        state: state
+      };
+      const loadedDays = Object.keys(state.lessons).length;
+      downloadJsonFile(payload, `linguaflow_progress_${loadedDays}days.json`);
+      showToast('Progress file downloaded! Upload it anytime to restore.', 'success');
+    }
+
+    function handleImportJsonText(rawText) {
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (e) {
+        showToast('Invalid JSON file. Please check the formatting.', 'error');
+        return;
+      }
+
+      // Case 1: Full backup restore
+      if (data.type === 'linguaflow_backup' && data.state && data.state.lessons) {
+        state = { ...state, ...data.state };
+        if (!state.lessons[state.activeDay]) {
+          state.activeDay = Number(Object.keys(state.lessons)[0]) || 1;
+        }
+        ensureDayProgress(state.activeDay);
+        applyTheme();
+        saveState();
+        closeModal('uploadModal');
+        renderAll();
+        showToast('Full progress & lessons restored successfully!', 'success');
+        fireConfetti();
+        return;
+      }
+
+      // Case 2: New Day Lesson JSON
+      if (data.day && data.english && data.hindi) {
+        const dayNum = Number(data.day);
+        if (isNaN(dayNum) || dayNum < 1 || dayNum > 30) {
+          showToast('Day number must be between 1 and 30.', 'error');
+          return;
+        }
+        state.lessons[dayNum] = data;
+        state.activeDay = dayNum;
+        state.activeTab = 'grammar';
+        ensureDayProgress(dayNum);
+        checkBadges();
+        saveState();
+        closeModal('uploadModal');
+        renderAll();
+        showToast(`Day ${dayNum}: "${data.title || 'New Lesson'}" unlocked & loaded!`, 'success');
+        fireConfetti();
+        return;
+      }
+
+      showToast('Unrecognized format. Upload a Day Lesson JSON or Progress Backup.', 'error');
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('AI Prompt copied! Paste it to generate Day 3–30 JSON.', 'success');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('AI Prompt copied! Paste it to generate Day 3–30 JSON.', 'success');
+      } catch (e) {
+        showToast('Could not copy automatically.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 6. RENDERING — SIDEBAR, HEADER & HERO BANNER
+    // =========================================================================
+    function renderChrome() {
+      const lvl = getLevelInfo(state.xp);
+      document.getElementById('sidebarLevelBadge').textContent = `Lvl ${lvl.lvl}`;
+      document.getElementById('sidebarRankName').textContent = lvl.name;
+      document.getElementById('sidebarStreak').textContent = state.streak;
+      document.getElementById('sidebarXP').textContent = state.xp;
+      document.getElementById('sidebarNextLevel').textContent = `${lvl.remaining} XP to Lvl ${lvl.lvl + 1}`;
+      document.getElementById('sidebarXPBar').style.width = `${lvl.pct}%`;
+
+      const loadedCount = Object.keys(state.lessons).length;
+      document.getElementById('daysLoadedCount').textContent = `${loadedCount} / 30 Loaded`;
+      document.getElementById('headerBadgesCount').textContent = `${state.unlockedBadges.length}/${BADGE_DEFINITIONS.length}`;
+      document.getElementById('speechRateLabel').textContent = `${state.speechRate.toFixed(2).replace(/\.00$/, '.0')}x`;
+
+      const lesson = state.lessons[state.activeDay] || DAY_1_DATA;
+      document.getElementById('headerDayPill').textContent = `DAY ${lesson.day}`;
+      document.getElementById('headerDayTitle').textContent = lesson.title;
+
+      // Progress Ring
+      const comp = computeDayCompletion(state.activeDay);
+      const circumference = 213.6;
+      const offset = circumference - (comp.pct / 100) * circumference;
+      document.getElementById('dayProgressRing').style.strokeDashoffset = offset;
+      document.getElementById('dayProgressPct').textContent = `${comp.pct}%`;
+      document.getElementById('dayBannerHeadline').textContent = lesson.title;
+      document.getElementById('dayBannerDesc').textContent = lesson.subtitle || 'Complete both Morning English and Evening Hindi sessions to finish the day.';
+
+      // Track Switcher Styling
+      const enBtn = document.getElementById('trackEnglishBtn');
+      const hiBtn = document.getElementById('trackHindiBtn');
+      document.getElementById('engTrackMini').textContent = `${comp.en.pct}% • ${lesson.english.trackTag || 'English'}`;
+      document.getElementById('hinTrackMini').textContent = `${comp.hi.pct}% • ${lesson.hindi.trackTag || 'Hindi'}`;
+
+      document.getElementById('engTrackCheck').classList.toggle('hidden', comp.en.pct < 100);
+      document.getElementById('hinTrackCheck').classList.toggle('hidden', comp.hi.pct < 100);
+
+      if (state.activeTrack === 'english') {
+        enBtn.className = 'group flex items-center gap-3 px-4 py-3 rounded-2xl border-2 border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/50 text-left shadow-sm transition-all';
+        hiBtn.className = 'group flex items-center gap-3 px-4 py-3 rounded-2xl border-2 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900 text-left transition-all';
+      } else {
+        hiBtn.className = 'group flex items-center gap-3 px-4 py-3 rounded-2xl border-2 border-violet-500 bg-violet-50/70 dark:bg-violet-950/50 text-left shadow-sm transition-all';
+        enBtn.className = 'group flex items-center gap-3 px-4 py-3 rounded-2xl border-2 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-slate-900 text-left transition-all';
+      }
+
+      // Module Tabs Styling
+      document.querySelectorAll('.module-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        if (isActive) {
+          btn.className = 'module-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-900 dark:bg-indigo-600 text-white shadow-sm transition-all';
+        } else {
+          btn.className = 'module-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all';
+        }
+      });
+
+      renderSidebarDays();
+    }
+
+    function renderSidebarDays() {
+      const nav = document.getElementById('dayNavList');
+      const loadedNums = Object.keys(state.lessons).map(Number).sort((a, b) => a - b);
+      const maxLoaded = Math.max(...loadedNums, 1);
+      const nextUnlockDay = Math.min(30, maxLoaded + 1);
+
+      let html = '';
+
+      // Render all loaded days
+      loadedNums.forEach(dayNum => {
+        const lesson = state.lessons[dayNum];
+        const comp = computeDayCompletion(dayNum);
+        const isActive = state.activeDay === dayNum;
+        html += `
+          <button data-day="${dayNum}" class="day-nav-item w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left transition-all ${
+            isActive
+              ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200 border border-indigo-200/80 dark:border-indigo-800/70 shadow-xs'
+              : 'hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-300 border border-transparent'
+          }">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
+                comp.pct === 100
+                  ? 'bg-emerald-500 text-white'
+                  : isActive
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+              }">
+                ${comp.pct === 100 ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : dayNum}
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate">Day ${dayNum}</p>
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(lesson.title)}</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-bold shrink-0 ${comp.pct === 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">${comp.pct}%</span>
+          </button>
+        `;
+      });
+
+      // Next Day Upload Slot
+      if (maxLoaded < 30) {
+        html += `
+          <button id="sidebarQuickUploadBtn" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-dashed border-indigo-300 dark:border-indigo-700/70 bg-indigo-50/40 dark:bg-indigo-950/20 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300 text-left transition-all">
+            <div class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 flex items-center justify-center shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold">Add Day ${nextUnlockDay}</p>
+              <p class="text-[10px] opacity-80 truncate">Upload JSON to unlock</p>
+            </div>
+          </button>
+        `;
+      }
+
+      // Upcoming locked preview (next 3 days)
+      const previewStart = nextUnlockDay + 1;
+      const previewEnd = Math.min(30, previewStart + 2);
+      for (let d = previewStart; d <= previewEnd; d++) {
+        html += `
+          <div class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-slate-400 dark:text-slate-600 opacity-65 select-none">
+            <div class="flex items-center gap-2.5">
+              <div class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800/60 flex items-center justify-center text-[11px] font-bold">${d}</div>
+              <span class="text-xs font-medium">Day ${d} • Locked</span>
+            </div>
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          </div>
+        `;
+      }
+
+      nav.innerHTML = html;
+      lucide.createIcons({ nodes: [nav] });
+
+      nav.querySelectorAll('.day-nav-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeDay = Number(btn.dataset.day);
+          ensureDayProgress(state.activeDay);
+          saveState();
+          closeMobileSidebar();
+          renderAll();
+        });
+      });
+
+      const quickBtn = document.getElementById('sidebarQuickUploadBtn');
+      if (quickBtn) {
+        quickBtn.addEventListener('click', () => {
+          closeMobileSidebar();
+          openModal('uploadModal');
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDERING — MODULE STAGE TABS
+    // =========================================================================
+    function renderModuleStage() {
+      const stage = document.getElementById('moduleStage');
+      const lesson = state.lessons[state.activeDay] || DAY_1_DATA;
+      const trackData = lesson[state.activeTrack];
+      const prog = ensureDayProgress(state.activeDay);
+
+      if (!trackData) {
+        stage.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">No content found for this track.</div>`;
+        return;
+      }
+
+      if (state.activeTab === 'grammar') {
+        stage.innerHTML = buildGrammarView(trackData, prog);
+        bindGrammarEvents(trackData, prog);
+      } else if (state.activeTab === 'vocab') {
+        stage.innerHTML = buildVocabView(trackData, prog);
+        bindVocabEvents(trackData, prog);
+      } else if (state.activeTab === 'practice') {
+        stage.innerHTML = buildPracticeView(trackData, prog);
+        bindPracticeEvents(trackData, prog);
+      } else if (state.activeTab === 'speaking') {
+        stage.innerHTML = buildSpeakingView(trackData, prog);
+        bindSpeakingEvents(trackData, prog);
+      } else if (state.activeTab === 'notes') {
+        stage.innerHTML = buildNotesView(lesson, prog);
+        bindNotesEvents(prog);
+      }
+
+      lucide.createIcons({ nodes: [stage] });
+    }
+
+    // --- TAB 1: GRAMMAR LAB ---
+    function buildGrammarView(trackData, prog) {
+      const isEn = state.activeTrack === 'english';
+      const accent = isEn ? 'indigo' : 'violet';
+      const isRead = prog.grammarRead[state.activeTrack];
+
+      const rulesHtml = (trackData.grammarRules || []).map((rule, idx) => `
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-${accent}-100 dark:bg-${accent}-950 text-${accent}-700 dark:text-${accent}-300 mb-1.5">Pattern ${idx + 1}</span>
+              <h4 class="text-base font-bold text-slate-900 dark:text-white">${escapeHtml(rule.title)}</h4>
+            </div>
+          </div>
+          <div class="rounded-xl bg-slate-900 dark:bg-slate-950 text-indigo-200 px-4 py-3 font-mono text-xs sm:text-sm border border-slate-800">
+            ${escapeHtml(rule.formula)}
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(rule.when)}</p>
+          ${rule.signals && rule.signals.length ? `
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-slate-400 uppercase mr-1">Signal Words:</span>
+              ${rule.signals.map(s => `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${escapeHtml(s)}</span>`).join('')}
+            </div>
+          ` : ''}
+          <div class="space-y-2 pt-1">
+            ${(rule.examples || []).map(ex => `
+              <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
+                <div>
+                  <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(ex.en)}</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(ex.note)}</p>
+                </div>
+                <button data-speak="${escapeHtml(ex.en.split('(')[0].trim())}" data-lang="${isEn ? 'en-IN' : 'hi-IN'}" class="speak-inline-btn p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 transition-all shrink-0" title="Listen">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      const mistakesHtml = (trackData.commonMistakes || []).map(m => `
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 space-y-2.5">
+          <div class="flex items-start gap-2.5 text-rose-600 dark:text-rose-400 text-xs sm:text-sm">
+            <i data-lucide="x-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <span class="line-through opacity-85">${escapeHtml(m.wrong)}</span>
+          </div>
+          <div class="flex items-start gap-2.5 text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm font-semibold">
+            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <span>${escapeHtml(m.right)}</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 pl-6">${escapeHtml(m.why)}</p>
+        </div>
+      `).join('');
+
+      return `
+        <div class="space-y-6">
+          <!-- Key Phrase Spotlight -->
+          ${trackData.keyPhrase ? `
+            <div class="rounded-3xl bg-gradient-to-br ${isEn ? 'from-indigo-600 via-indigo-700 to-violet-700' : 'from-violet-600 via-purple-700 to-fuchsia-700'} text-white p-6 shadow-md">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/15 text-white">
+                    <i data-lucide="star" class="w-3 h-3 fill-amber-300 text-amber-300"></i> Today's Power Phrase
+                  </span>
+                  <h3 class="text-xl sm:text-2xl font-extrabold tracking-tight">${escapeHtml(trackData.keyPhrase.text)}</h3>
+                  <p class="text-xs sm:text-sm text-indigo-100 font-medium">${escapeHtml(trackData.keyPhrase.phonetic)}</p>
+                  <p class="text-xs text-white/80 pt-1 max-w-xl">${escapeHtml(trackData.keyPhrase.tip)} • ${escapeHtml(trackData.keyPhrase.usage)}</p>
+                </div>
+                <button data-speak="${escapeHtml(trackData.keyPhrase.text)}" data-lang="${isEn ? 'en-IN' : 'hi-IN'}" class="speak-inline-btn inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-white text-indigo-700 font-bold text-xs shadow-sm hover:bg-indigo-50 active:scale-95 transition-all shrink-0">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                  <span>Listen Clearly</span>
+                </button>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Intro Summary -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold">${escapeHtml(trackData.trackTitle)}</h3>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">${escapeHtml(trackData.summary)}</p>
+            </div>
+            <button id="markGrammarReadBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
+              isRead
+                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                : 'bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white shadow-xs'
+            }">
+              <i data-lucide="${isRead ? 'check-circle-2' : 'check'}" class="w-4 h-4"></i>
+              <span>${isRead ? 'Structure Reviewed (+15 XP)' : 'Mark Structure Understood'}</span>
+            </button>
+          </div>
+
+          <!-- Grammar Rule Cards -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            ${rulesHtml}
+          </div>
+
+          <!-- Common Mistakes Fixer -->
+          ${mistakesHtml ? `
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-amber-500"></i>
+                <h4 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Common Mistakes to Avoid</h4>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                ${mistakesHtml}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Next Step Button -->
+          <div class="flex justify-end pt-2">
+            <button id="nextToVocabBtn" class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+              <span>Continue to Vocabulary &amp; Audio</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindGrammarEvents(trackData, prog) {
+      document.querySelectorAll('.speak-inline-btn').forEach(btn => {
+        btn.addEventListener('click', () => speakText(btn.dataset.speak, btn.dataset.lang, btn));
+      });
+
+      const markBtn = document.getElementById('markGrammarReadBtn');
+      if (markBtn) {
+        markBtn.addEventListener('click', () => {
+          if (!prog.grammarRead[state.activeTrack]) {
+            prog.grammarRead[state.activeTrack] = true;
+            awardXP(15, 'Grammar Structure Reviewed');
+            renderModuleStage();
+          }
+        });
+      }
+
+      const nextBtn = document.getElementById('nextToVocabBtn');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          state.activeTab = 'vocab';
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+    }
+
+    // --- TAB 2: VOCABULARY FLASHCARDS & AUDIO ---
+    function buildVocabView(trackData, prog) {
+      const vocab = trackData.vocabulary || [];
+      const heardCount = vocab.filter(v => prog.vocabHeard[v.id]).length;
+
+      const cardsHtml = vocab.map(v => {
+        const isFlipped = !!uiState.flippedCards[v.id];
+        const isHeard = !!prog.vocabHeard[v.id];
+        return `
+          <div class="flip-card h-56 ${isFlipped ? 'flipped' : ''}" data-card-id="${v.id}">
+            <div class="flip-card-inner">
+              <!-- Front -->
+              <div class="flip-card-front rounded-2xl bg-white dark:bg-slate-900 border ${isHeard ? 'border-emerald-300 dark:border-emerald-800' : 'border-slate-200/80 dark:border-slate-800'} p-5 shadow-xs flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${isHeard ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">
+                    ${isHeard ? 'Practiced' : 'Tap to Flip'}
+                  </span>
+                  <button data-vocab-speak="${v.id}" class="vocab-speak-btn p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition-all" title="Listen to pronunciation">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <div class="text-center my-auto">
+                  <h4 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">${escapeHtml(v.word)}</h4>
+                  <p class="text-xs font-medium text-indigo-600 dark:text-indigo-400 mt-1.5">${escapeHtml(v.phonetic)}</p>
+                </div>
+                <div class="flex items-center justify-center gap-1 text-[11px] text-slate-400">
+                  <i data-lucide="rotate-cw" class="w-3 h-3"></i>
+                  <span>Click card for meaning &amp; example</span>
+                </div>
+              </div>
+
+              <!-- Back -->
+              <div class="flip-card-back rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 text-white p-5 shadow-md flex flex-col justify-between border border-indigo-800/50">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-300">Meaning &amp; Usage</span>
+                  <button data-vocab-speak-ex="${v.id}" class="vocab-speak-ex-btn p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-all" title="Listen to example">
+                    <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <div class="space-y-2 my-auto">
+                  <p class="text-sm font-bold text-white leading-snug">${escapeHtml(v.meaning)}</p>
+                  <p class="text-xs text-indigo-200 leading-relaxed bg-white/5 rounded-xl p-2.5 border border-white/10">“${escapeHtml(v.example)}”</p>
+                </div>
+                <p class="text-[10px] text-slate-400 text-center">Tap again to flip back</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold">Interactive Pronunciation Flashcards</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Tap the speaker icon to hear native pronunciation, and flip each card to learn its usage.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">${heardCount} / ${vocab.length} Practiced</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${cardsHtml}
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button id="nextToPracticeBtn" class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+              <span>Enter Practice Arena</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindVocabEvents(trackData, prog) {
+      const vocabMap = {};
+      (trackData.vocabulary || []).forEach(v => { vocabMap[v.id] = v; });
+
+      document.querySelectorAll('.vocab-speak-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const v = vocabMap[btn.dataset.vocabSpeak];
+          if (!v) return;
+          speakText(v.word, v.lang || 'en-IN', btn);
+          if (!prog.vocabHeard[v.id]) {
+            prog.vocabHeard[v.id] = true;
+            awardXP(10, `Practiced "${v.word}"`);
+            renderModuleStage();
+          }
+        });
+      });
+
+      document.querySelectorAll('.vocab-speak-ex-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const v = vocabMap[btn.dataset.vocabSpeakEx];
+          if (!v) return;
+          const cleanExample = v.example.split('(')[0].trim();
+          speakText(cleanExample, v.lang || 'en-IN', btn);
+        });
+      });
+
+      document.querySelectorAll('.flip-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const id = card.dataset.cardId;
+          uiState.flippedCards[id] = !uiState.flippedCards[id];
+          card.classList.toggle('flipped', uiState.flippedCards[id]);
+          if (uiState.flippedCards[id] && !prog.vocabHeard[id]) {
+            prog.vocabHeard[id] = true;
+            awardXP(10, 'Flashcard Reviewed');
+            renderChrome();
+          }
+        });
+      });
+
+      const nextBtn = document.getElementById('nextToPracticeBtn');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          state.activeTab = 'practice';
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+    }
+
+    // --- TAB 3: PRACTICE ARENA (MCQ + SENTENCE BUILDER) ---
+    function buildPracticeView(trackData, prog) {
+      const mcqs = trackData.mcq || [];
+      const sbs = trackData.sentenceBuilder || [];
+
+      const mcqHtml = mcqs.map((q, qIdx) => {
+        const chosen = prog.mcq[q.id];
+        const hasAnswered = chosen !== undefined;
+        const isCorrect = chosen === q.answer;
+
+        return `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <p class="text-sm sm:text-base font-bold text-slate-900 dark:text-white"><span class="text-indigo-500 mr-1.5">Q${qIdx + 1}.</span>${escapeHtml(q.question)}</p>
+              ${hasAnswered ? `
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${isCorrect ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300'}">
+                  ${isCorrect ? 'Correct' : 'Try Again'}
+                </span>
+              ` : ''}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${q.options.map((opt, oIdx) => {
+                let cls = 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:border-indigo-400 dark:hover:border-indigo-500 text-slate-800 dark:text-slate-200';
+                if (hasAnswered) {
+                  if (oIdx === q.answer && isCorrect) {
+                    cls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 font-bold';
+                  } else if (oIdx === chosen && !isCorrect) {
+                    cls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200';
+                  }
+                }
+                return `
+                  <button data-mcq-id="${q.id}" data-opt-idx="${oIdx}" class="mcq-opt-btn flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left text-xs sm:text-sm font-medium transition-all ${cls}">
+                    <span class="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[11px] font-bold shrink-0">${String.fromCharCode(65 + oIdx)}</span>
+                    <span>${escapeHtml(opt)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${hasAnswered ? `
+              <div class="rounded-xl p-3.5 text-xs leading-relaxed ${isCorrect ? 'bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200/70 dark:border-emerald-800/50' : 'bg-amber-50/80 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/70 dark:border-amber-800/50'}">
+                <strong>${isCorrect ? 'Spot on!' : 'Hint:'}</strong> ${escapeHtml(q.explanation)}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const sbHtml = sbs.map((sb, idx) => {
+        const isSolved = !!prog.sb[sb.id];
+        const selected = uiState.sbSelections[sb.id] || [];
+        const available = sb.words.map((w, i) => ({ word: w, idx: i })).filter(item => !selected.some(s => s.idx === item.idx));
+
+        return `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border ${isSolved ? 'border-emerald-300 dark:border-emerald-800' : 'border-slate-200/80 dark:border-slate-800'} p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">Sentence Builder ${idx + 1}</span>
+                <h4 class="text-sm sm:text-base font-bold mt-0.5">${escapeHtml(sb.prompt)}</h4>
+              </div>
+              ${isSolved ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Mastered</span>` : ''}
+            </div>
+
+            <!-- Answer Drop Tray -->
+            <div class="min-h-[56px] rounded-2xl border-2 border-dashed ${isSolved ? 'border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30' : 'border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/50'} p-3 flex flex-wrap gap-2 items-center">
+              ${isSolved ? `
+                <span class="text-sm font-bold text-emerald-700 dark:text-emerald-300">${escapeHtml(sb.target)}</span>
+              ` : selected.length === 0 ? `
+                <span class="text-xs text-slate-400">Tap words below in the correct order...</span>
+              ` : selected.map((item, pos) => `
+                <button data-sb-id="${sb.id}" data-remove-pos="${pos}" class="sb-remove-btn px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-semibold shadow-xs hover:bg-indigo-700 transition-all animate-pop">
+                  ${escapeHtml(item.word)}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Word Bank -->
+            ${!isSolved ? `
+              <div class="flex flex-wrap gap-2">
+                ${available.map(item => `
+                  <button data-sb-id="${sb.id}" data-word-idx="${item.idx}" class="sb-add-btn px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold shadow-2xs active:scale-95 transition-all">
+                    ${escapeHtml(item.word)}
+                  </button>
+                `).join('')}
+              </div>
+
+              <div class="flex items-center gap-2 pt-1">
+                <button data-sb-check="${sb.id}" class="sb-check-btn px-4 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-xs font-bold transition-all">
+                  Check Sentence
+                </button>
+                <button data-sb-clear="${sb.id}" class="sb-clear-btn px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold transition-all">
+                  Reset
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-6">
+          <div class="space-y-4">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Quick-Check Quiz</h3>
+            ${mcqHtml}
+          </div>
+
+          ${sbHtml ? `
+            <div class="space-y-4">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Interactive Sentence Builder</h3>
+              ${sbHtml}
+            </div>
+          ` : ''}
+
+          <div class="flex justify-end pt-2">
+            <button id="nextToSpeakingBtn" class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+              <span>Go to Speaking Studio</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindPracticeEvents(trackData, prog) {
+      const mcqMap = {};
+      (trackData.mcq || []).forEach(q => { mcqMap[q.id] = q; });
+      const sbMap = {};
+      (trackData.sentenceBuilder || []).forEach(sb => { sbMap[sb.id] = sb; });
+
+      document.querySelectorAll('.mcq-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = mcqMap[btn.dataset.mcqId];
+          const optIdx = Number(btn.dataset.optIdx);
+          if (!q) return;
+          const alreadyCorrect = prog.mcq[q.id] === q.answer;
+          prog.mcq[q.id] = optIdx;
+          if (optIdx === q.answer && !alreadyCorrect) {
+            awardXP(20, 'Correct Quiz Answer');
+          } else {
+            saveState();
+          }
+          renderModuleStage();
+        });
+      });
+
+      document.querySelectorAll('.sb-add-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.sbId;
+          const idx = Number(btn.dataset.wordIdx);
+          const sb = sbMap[id];
+          if (!sb) return;
+          if (!uiState.sbSelections[id]) uiState.sbSelections[id] = [];
+          uiState.sbSelections[id].push({ word: sb.words[idx], idx });
+          renderModuleStage();
+        });
+      });
+
+      document.querySelectorAll('.sb-remove-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.sbId;
+          const pos = Number(btn.dataset.removePos);
+          if (!uiState.sbSelections[id]) return;
+          uiState.sbSelections[id].splice(pos, 1);
+          renderModuleStage();
+        });
+      });
+
+      document.querySelectorAll('.sb-clear-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          uiState.sbSelections[btn.dataset.sbClear] = [];
+          renderModuleStage();
+        });
+      });
+
+      document.querySelectorAll('.sb-check-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.sbCheck;
+          const sb = sbMap[id];
+          const built = (uiState.sbSelections[id] || []).map(x => x.word).join(' ');
+          if (!built) {
+            showToast('Tap words to build the sentence first.', 'info');
+            return;
+          }
+          if (normalizeForMatch(built) === normalizeForMatch(sb.target)) {
+            prog.sb[id] = true;
+            awardXP(30, 'Sentence Built Perfectly!');
+            fireConfetti();
+            renderModuleStage();
+          } else {
+            showToast('Almost there! Check the word order and try again.', 'error');
+          }
+        });
+      });
+
+      const nextBtn = document.getElementById('nextToSpeakingBtn');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          state.activeTab = 'speaking';
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+    }
+
+    // --- TAB 4: SPEAKING STUDIO ---
+    function buildSpeakingView(trackData, prog) {
+      const drills = trackData.speakingDrills || [];
+      const hasSpeechAPI = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+      const drillsHtml = drills.map((drill, idx) => {
+        const isListening = uiState.speakingActiveId === drill.id;
+        const isDone = !!prog.speaking[drill.id];
+        const transcript = uiState.speakingTranscript[drill.id];
+        const score = uiState.speakingScores[drill.id];
+        const showFallback = !hasSpeechAPI || uiState.speakingFallbackOpen[drill.id];
+
+        return `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border ${isDone ? 'border-emerald-300 dark:border-emerald-800' : 'border-slate-200/80 dark:border-slate-800'} p-5 shadow-xs space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-rose-500">Drill ${idx + 1}</span>
+                  ${isDone ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">Completed</span>` : ''}
+                </div>
+                <h4 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">${escapeHtml(drill.phrase)}</h4>
+                ${drill.roman ? `<p class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mt-1">${escapeHtml(drill.roman)}</p>` : ''}
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">${escapeHtml(drill.tip)}</p>
+              </div>
+              <button data-sp-listen="${drill.id}" class="sp-listen-btn p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition-all shrink-0" title="Listen first">
+                <i data-lucide="volume-2" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button data-sp-mic="${drill.id}" class="sp-mic-btn inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                isListening
+                  ? 'bg-rose-600 text-white animate-pulse-ring'
+                  : 'bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white shadow-xs'
+              }">
+                <i data-lucide="${isListening ? 'square' : 'mic'}" class="w-4 h-4"></i>
+                <span>${isListening ? 'Stop Listening' : 'Speak Now (Mic)'}</span>
+              </button>
+
+              ${!isDone ? `
+                <button data-sp-self="${drill.id}" class="sp-self-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:text-emerald-700 dark:hover:text-emerald-300 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all">
+                  <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                  <span>I Said It Aloud (Self-Check)</span>
+                </button>
+              ` : ''}
+            </div>
+
+            ${transcript ? `
+              <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <p class="text-[10px] font-bold uppercase text-slate-400">Heard Transcript</p>
+                  <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 mt-0.5">${escapeHtml(transcript)}</p>
+                </div>
+                ${typeof score === 'number' ? `
+                  <span class="px-3 py-1 rounded-xl text-xs font-extrabold shrink-0 ${score >= 60 ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'}">
+                    ${score}% Match
+                  </span>
+                ` : ''}
+              </div>
+            ` : ''}
+
+            ${showFallback && !transcript ? `
+              <p class="text-[11px] text-slate-400">Tip: Listen to the model voice above, repeat aloud 3 times, then tap <strong>I Said It Aloud</strong> to earn XP.</p>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-5">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold">Live Speaking Studio</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Listen to the model pronunciation, then tap <strong>Speak Now</strong> to test your voice match—or use Self-Check anytime.</p>
+            </div>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 text-xs font-bold shrink-0">
+              <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+              <span>${state.activeTrack === 'english' ? 'en-IN' : 'hi-IN'}</span>
+            </span>
+          </div>
+
+          <div class="space-y-4">
+            ${drillsHtml}
+          </div>
+
+          <div class="flex justify-between items-center pt-2">
+            <button id="switchOtherTrackBtn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all">
+              <i data-lucide="repeat" class="w-4 h-4"></i>
+              <span>Switch to ${state.activeTrack === 'english' ? 'Evening Hindi' : 'Morning English'}</span>
+            </button>
+            <button id="nextToNotesBtn" class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+              <span>Daily Reflection</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindSpeakingEvents(trackData, prog) {
+      const drillMap = {};
+      (trackData.speakingDrills || []).forEach(d => { drillMap[d.id] = d; });
+
+      document.querySelectorAll('.sp-listen-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const d = drillMap[btn.dataset.spListen];
+          if (d) speakText(d.phrase, d.lang || 'en-IN', btn);
+        });
+      });
+
+      document.querySelectorAll('.sp-mic-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const d = drillMap[btn.dataset.spMic];
+          if (d) toggleSpeechRecognition(d);
+        });
+      });
+
+      document.querySelectorAll('.sp-self-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.spSelf;
+          if (!prog.speaking[id]) {
+            prog.speaking[id] = true;
+            awardXP(25, 'Speaking Drill Practiced');
+            renderModuleStage();
+          }
+        });
+      });
+
+      const switchBtn = document.getElementById('switchOtherTrackBtn');
+      if (switchBtn) {
+        switchBtn.addEventListener('click', () => {
+          state.activeTrack = state.activeTrack === 'english' ? 'hindi' : 'english';
+          state.activeTab = 'grammar';
+          saveState();
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      const nextBtn = document.getElementById('nextToNotesBtn');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          state.activeTab = 'notes';
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+    }
+
+    // --- TAB 5: DAILY REFLECTION & EXPORT ---
+    function buildNotesView(lesson, prog) {
+      const comp = computeDayCompletion(state.activeDay);
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 space-y-4">
+            <div>
+              <h3 class="text-base font-bold">Day ${lesson.day} Reflection &amp; Practice Sentences</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Write 2 sentences in English about your routine today and 1 Hindi workplace greeting you want to remember. These save inside your exported progress file.</p>
+            </div>
+            <textarea id="dailyNotesArea" rows="7" placeholder="Example:&#10;1. I usually start my study hour at 7 AM.&#10;2. Right now, I am practicing Present Continuous.&#10;3. Hindi: Namaste, mera naam Naveen hai..." class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-4 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed">${escapeHtml(prog.notes || '')}</textarea>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span id="notesSavedIndicator" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Auto-saved as you type</span>
+              <button id="notesExportBtn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Save Progress File</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 space-y-4 flex flex-col justify-between">
+            <div class="space-y-3">
+              <h4 class="text-sm font-bold">Day ${lesson.day} Summary</h4>
+              <div class="space-y-2.5 text-xs">
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                  <span class="font-medium text-slate-600 dark:text-slate-300">Morning English</span>
+                  <span class="font-bold ${comp.en.pct === 100 ? 'text-emerald-600' : 'text-indigo-600'}">${comp.en.pct}%</span>
+                </div>
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                  <span class="font-medium text-slate-600 dark:text-slate-300">Evening Hindi</span>
+                  <span class="font-bold ${comp.hi.pct === 100 ? 'text-emerald-600' : 'text-violet-600'}">${comp.hi.pct}%</span>
+                </div>
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                  <span class="font-medium text-slate-600 dark:text-slate-300">Total XP Earned</span>
+                  <span class="font-bold text-amber-600 dark:text-amber-400">${state.xp} XP</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 p-3.5 space-y-2">
+              <p class="text-xs font-bold text-indigo-950 dark:text-indigo-200">Ready for Day ${lesson.day + 1}?</p>
+              <p class="text-[11px] text-indigo-800/80 dark:text-indigo-300/80">Upload your next Day JSON to append it right under Day ${lesson.day} in the sidebar.</p>
+              <button id="notesOpenUploadBtn" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors">
+                Upload Next Day
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindNotesEvents(prog) {
+      const area = document.getElementById('dailyNotesArea');
+      if (area) {
+        area.addEventListener('input', () => {
+          prog.notes = area.value;
+          saveState();
+        });
+      }
+      const expBtn = document.getElementById('notesExportBtn');
+      if (expBtn) expBtn.addEventListener('click', exportProgressFile);
+
+      const upBtn = document.getElementById('notesOpenUploadBtn');
+      if (upBtn) upBtn.addEventListener('click', () => openModal('uploadModal'));
+    }
+
+    // =========================================================================
+    // 8. MODALS & GLOBAL CONTROLS
+    // =========================================================================
+    function renderBadgesModal() {
+      const grid = document.getElementById('badgesGrid');
+      grid.innerHTML = BADGE_DEFINITIONS.map(b => {
+        const unlocked = state.unlockedBadges.includes(b.id);
+        return `
+          <div class="rounded-2xl p-4 border flex items-start gap-3 transition-all ${
+            unlocked
+              ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/60'
+              : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-800 opacity-60'
+          }">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              unlocked
+                ? 'bg-amber-500 text-white shadow-sm'
+                : 'bg-slate-200 dark:bg-slate-700 text-slate-400'
+            }">
+              <i data-lucide="${b.icon}" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(b.name)}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(b.desc)}</p>
+              <span class="inline-block mt-1.5 text-[10px] font-bold uppercase ${unlocked ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
+                ${unlocked ? 'Unlocked' : 'Locked'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons({ nodes: [grid] });
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      if (id === 'badgesModal') renderBadgesModal();
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function openMobileSidebar() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
+    }
+
+    function renderAll() {
+      renderChrome();
+      renderModuleStage();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION & EVENT WIRING
+    // =========================================================================
+    function init() {
+      loadState();
+
+      // Sidebar toggles
+      document.getElementById('openSidebarBtn').addEventListener('click', openMobileSidebar);
+      document.getElementById('closeSidebarBtn').addEventListener('click', closeMobileSidebar);
+      document.getElementById('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
+
+      // Track Switchers
+      document.getElementById('trackEnglishBtn').addEventListener('click', () => {
+        state.activeTrack = 'english';
+        saveState();
+        renderAll();
+      });
+      document.getElementById('trackHindiBtn').addEventListener('click', () => {
+        state.activeTrack = 'hindi';
+        saveState();
+        renderAll();
+      });
+
+      // Module Tabs
+      document.querySelectorAll('.module-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          renderAll();
+        });
+      });
+
+      // Speech Rate Toggle (1.0x -> 0.75x -> 1.15x)
+      document.getElementById('speechRateBtn').addEventListener('click', () => {
+        const rates = [1.0, 0.75, 1.15];
+        const nextIdx = (rates.indexOf(state.speechRate) + 1) % rates.length;
+        state.speechRate = rates[nextIdx];
+        saveState();
+        renderChrome();
+        showToast(`Pronunciation speed set to ${state.speechRate}x`, 'info');
+      });
+
+      // Theme Toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        applyTheme();
+        saveState();
+      });
+
+      // Export Progress
+      document.getElementById('saveProgressBtn').addEventListener('click', exportProgressFile);
+
+      // Modals
+      document.getElementById('openUploadModalBtn').addEventListener('click', () => {
+        closeMobileSidebar();
+        openModal('uploadModal');
+      });
+      document.getElementById('closeUploadModalBtn').addEventListener('click', () => closeModal('uploadModal'));
+      document.getElementById('uploadModal').addEventListener('click', (e) => {
+        if (e.target.id === 'uploadModal') closeModal('uploadModal');
+      });
+
+      document.getElementById('openBadgesBtn').addEventListener('click', () => openModal('badgesModal'));
+      document.getElementById('closeBadgesModalBtn').addEventListener('click', () => closeModal('badgesModal'));
+      document.getElementById('badgesModal').addEventListener('click', (e) => {
+        if (e.target.id === 'badgesModal') closeModal('badgesModal');
+      });
+
+      // File Dropzone & Picker
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('jsonFileInput');
+
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+        const file = e.dataTransfer.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => handleImportJsonText(reader.result);
+          reader.readAsText(file);
+        }
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => handleImportJsonText(reader.result);
+          reader.readAsText(file);
+          fileInput.value = '';
+        }
+      });
+
+      document.getElementById('importPastedJsonBtn').addEventListener('click', () => {
+        const val = document.getElementById('pasteJsonInput').value.trim();
+        if (!val) {
+          showToast('Paste a Day JSON or Backup JSON first.', 'info');
+          return;
+        }
+        handleImportJsonText(val);
+        document.getElementById('pasteJsonInput').value = '';
+      });
+
+      // Sample Day 2 Download
+      document.getElementById('downloadSampleDay2Btn').addEventListener('click', () => {
+        downloadJsonFile(SAMPLE_DAY_2_DATA, 'linguaflow_day_2_lesson.json');
+        showToast('Day 2 Sample JSON downloaded! Drag it into the drop zone to unlock Day 2.', 'success');
+      });
+
+      // Copy AI Schema Prompt
+      document.getElementById('copySchemaPromptBtn').addEventListener('click', () => {
+        const nextDay = Math.max(...Object.keys(state.lessons).map(Number), 1) + 1;
+        const promptText = `Generate Day ${nextDay} for my LinguaFlow 30 English & Hindi learning app as raw valid JSON matching this exact structure: {"type":"lesson_day","day":${nextDay},"title":"...","subtitle":"...","english":{"trackTitle":"...","trackTag":"Grammar Structure","summary":"...","keyPhrase":{"text":"...","phonetic":"...","tip":"...","usage":"..."},"grammarRules":[{"title":"...","formula":"...","when":"...","signals":["..."],"examples":[{"en":"...","note":"..."}]}],"commonMistakes":[{"wrong":"...","right":"...","why":"..."}],"vocabulary":[{"id":"d${nextDay}_en_v1","word":"...","phonetic":"...","meaning":"...","example":"...","lang":"en-IN"}],"mcq":[{"id":"d${nextDay}_en_q1","question":"...","options":["...","...","...","..."],"answer":0,"explanation":"..."}],"sentenceBuilder":[{"id":"d${nextDay}_en_sb1","prompt":"...","target":"...","words":["..."]}],"speakingDrills":[{"id":"d${nextDay}_en_sp1","phrase":"...","tip":"...","lang":"en-IN"}]},"hindi":{"trackTitle":"...","trackTag":"Beginner Workplace Hindi","summary":"...","keyPhrase":{"text":"...","phonetic":"...","tip":"...","usage":"..."},"grammarRules":[...],"commonMistakes":[...],"vocabulary":[{"id":"d${nextDay}_hi_v1","word":"...","phonetic":"...","meaning":"...","example":"...","lang":"hi-IN"}],"mcq":[...],"sentenceBuilder":[...],"speakingDrills":[{"id":"d${nextDay}_hi_sp1","phrase":"...","roman":"...","tip":"...","lang":"hi-IN"}]}}`;
+        copyTextToClipboard(promptText);
+      });
+
+      // Warm up voices list if available
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+
+      renderAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
